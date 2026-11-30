@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recorrido Virtual · Facultad de Ciencias UNI</title>
+  <meta name="description" content="Recorrido 3D en Three.js por la Facultad de Ciencias de la Universidad Nacional de Ingeniería (PC4 Computación Gráfica)." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%237a1f2b%22/%3E%3Ctext x=%2250%22 y=%2268%22 font-size=%2250%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22sans-serif%22 font-weight=%22bold%22%3EFC%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="escena"></canvas>
+
+  <!-- Pantalla de carga / inicio -->
+  <div id="inicio" class="overlay">
+    <div class="tarjeta">
+      <p class="sobretitulo">Universidad Nacional de Ingeniería · Computación Gráfica · PC4</p>
+      <h1>Recorrido Virtual<br /><span>Facultad de Ciencias</span></h1>
+      <p class="intro">
+        Entra por la Puerta N.° 5, pasa el control de seguridad y recorre la Facultad de Ciencias de la UNI:
+        el edificio de la Facultad (sótano y 4 pisos), el edificio blanco de la Biblioteca, el parque y el Pabellón R.
+      </p>
+      <div id="estado-carga">Cargando escena…</div>
+      <div class="botones">
+        <button id="btn-libre" disabled>▶ Recorrido libre</button>
+        <button id="btn-guiado" class="secundario" disabled>🧭 Recorrido guiado</button>
+      </div>
+      <div class="controles">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> mover</div>
+        <div><kbd>Mouse</kbd> mirar</div>
+        <div><kbd>Shift</kbd> correr</div>
+        <div><kbd>E</kbd> ver información</div>
+        <div><kbd>T</kbd> teletransporte</div>
+        <div><kbd>G</kbd> recorrido guiado</div>
+        <div><kbd>N</kbd> día / noche</div>
+        <div><kbd>H</kbd> ayuda</div>
+        <div><kbd>Esc</kbd> pausa</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="oculto">
+    <div id="hud-titulo">
+      <strong>Facultad de Ciencias · UNI</strong>
+      <span id="hud-lugar">Campus</span>
+      <span id="hud-visitados">Lugares visitados: 0 / 0</span>
+    </div>
+    <canvas id="minimapa" width="220" height="220"></canvas>
+    <div id="mira"></div>
+    <div id="aviso" class="oculto"></div>
+    <div id="toast" class="oculto"></div>
+    <div id="hud-teclas">
+      <kbd>E</kbd> info · <kbd>T</kbd> teletransporte · <kbd>G</kbd> guiado · <kbd>N</kbd> día/noche · <kbd>H</kbd> ayuda
+    </div>
+    <div id="tour-barra" class="oculto">
+      <span id="tour-texto">Recorrido guiado</span>
+      <button id="tour-salir">Salir del recorrido (Esc)</button>
+    </div>
+  </div>
+
+  <!-- Panel de información de un punto de interés -->
+  <div id="panel" class="modal oculto">
+    <div class="caja">
+      <button class="cerrar" data-cerrar>✕</button>
+      <p id="panel-categoria" class="sobretitulo"></p>
+      <h2 id="panel-titulo"></h2>
+      <div id="panel-cuerpo"></div>
+      <div id="panel-fuentes"></div>
+      <div class="pie">
+        <button id="panel-continuar" class="oculto">Continuar recorrido ▶ <span id="panel-cuenta"></span></button>
+        <button data-cerrar class="secundario">Cerrar (E)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teletransporte -->
+  <div id="teletransporte" class="modal oculto">
+    <div class="caja">
+      <button class="cerrar" data-cerrar>✕</button>
+      <p class="sobretitulo">Ir directamente a…</p>
+      <h2>Teletransporte</h2>
+      <div id="lista-lugares"></div>
+    </div>
+  </div>
+
+  <!-- Ayuda -->
+  <div id="ayuda" class="modal oculto">
+    <div class="caja ancha">
+      <button class="cerrar" data-cerrar>✕</button>
+      <p class="sobretitulo">Ayuda</p>
+      <h2>Cómo usar el recorrido</h2>
+      <div class="columnas">
+        <div>
+          <h3>Controles</h3>
+          <ul>
+            <li><kbd>W A S D</kbd> o flechas: caminar · <kbd>Shift</kbd>: correr</li>
+            <li><kbd>Mouse</kbd>: mirar alrededor (haz clic en la escena para capturarlo)</li>
+            <li><kbd>E</kbd>: abrir la ficha del lugar cercano (los rombos brillantes)</li>
+            <li><kbd>T</kbd>: teletransportarse a cualquier lugar</li>
+            <li><kbd>G</kbd>: recorrido guiado automático por todos los lugares (sube y baja escaleras solo)</li>
+            <li>Para cambiar de piso, camina por la escalera del hall (o la escalera exterior del Pabellón R)</li>
+            <li><kbd>N</kbd>: alternar día y noche</li>
+            <li><kbd>Esc</kbd>: pausar / soltar el mouse</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Conceptos del curso usados</h3>
+          <ul>
+            <li><b>Cámara en perspectiva</b> (fov 70°, near 0.1, far 900), como <code>gluPerspective</code> (semanas 9 y 11).</li>
+            <li><b>Cámara en primera persona</b> con yaw/pitch, como la clase <code>Camara</code> (semana 10).</li>
+            <li><b>Transformaciones</b> de modelo: traslación, rotación y escala en cada objeto y animaciones acumuladas (semanas 10 y 11).</li>
+            <li><b>Malla OBJ</b> cargada con <code>OBJLoader</code> (los matraces de Química) y la tetera de Utah (semana 10).</li>
+            <li><b>Edificios de varios pisos</b>: colisiones por altura y superficies caminables (pisos, rampas de escalera, gradas del aula escalonada).</li>
+            <li><b>Shaders GLSL</b> propios: cielo, marcadores, osciloscopio y plasma (semana 11).</li>
+            <li><b>Texturas</b> con coordenadas UV generadas por código y <b>iluminación difusa de Lambert</b> (semana 12).</li>
+            <li><b>Render a textura</b>: la pantalla del Lab. de CC 1 muestra en vivo una segunda escena.</li>
+            <li><b>Lotes de geometría</b>: miles de cajas combinadas por material (<code>mergeGeometries</code>) e <code>InstancedMesh</code> para libros y árboles.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="nota">La distribución de los ambientes sigue la descripción de estudiantes de la Facultad; las medidas y la decoración son aproximadas. Los datos históricos de cada ficha provienen de fuentes públicas de la UNI, indicadas en cada una.</p>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
