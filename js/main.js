@@ -38,8 +38,13 @@ escena.add(estatico);
 estadoCarga.textContent = 'Construyendo la Facultad, la Biblioteca y el Pabellón R…';
 construirEdificios(estatico);
 // casilleros en el pasillo derecho del primer piso de la Facultad
-casillerosPasillo(estatico, 4.3, 23.7, FC.corr[0], +1, 0);
-casillerosPasillo(estatico, 4.3, 23.7, FC.corr[1], -1, 0, [[6.2, 7.8]]);
+// casilleros en el pasillo del primer piso, sin tapar puertas ni las escaleras
+casillerosPasillo(estatico, -29.7, -12.4, FC.corr[0], +1, 0);
+casillerosPasillo(estatico, -8.6, 25.6, FC.corr[0], +1, 0);
+casillerosPasillo(estatico, -29.7, -14.2, FC.corr[1], -1, 0);
+casillerosPasillo(estatico, -9.8, 14.1, FC.corr[1], -1, 0);
+casillerosPasillo(estatico, 15.9, 23.2, FC.corr[1], -1, 0);
+casillerosPasillo(estatico, 24.8, 29.7, FC.corr[1], -1, 0);
 estadoCarga.textContent = 'Amoblando laboratorios y aulas…';
 const interiores = await amoblar(estatico, SALAS.filter((s) => s.marco || s.tipo === 'aulaEscalonada'));
 const nMallas = cerrarLotes(estatico);
@@ -227,10 +232,15 @@ function teletransportar(poi) {
 }
 
 // ---------------- Recorrido guiado (ruta 3D con escaleras) ----------------
-const ED = { fc: FC, bib: BIB, pr: PR };
+const ED = {
+  escA: { esc: FC.escaleras[0], niveles: FC.niveles, corr: FC.corr, edificio: 'fc' },
+  escB: { esc: FC.escaleras[1], niveles: FC.niveles, corr: FC.corr, edificio: 'fc' },
+  bib: { ...BIB, edificio: 'bib' }, pr: { ...PR, edificio: 'pr' },
+};
 function construirRuta() {
   const ruta = [];
-  let y = 0, nivel = { fc: 1, bib: 1, pr: 0 };
+  let y = 0;
+  const nivel = { fc: 1, bib: 1, pr: 0 }; // nivel actual en cada edificio (las dos escaleras de la FC lo comparten)
   const poiPorId = Object.fromEntries(POIS.map((p) => [p.id, p]));
   const push = (x, yy, z, parada = null) => ruta.push({ p: new THREE.Vector3(x, yy, z), parada });
   push(POIS[0].parada[0], 0, POIS[0].parada[1]);
@@ -248,7 +258,7 @@ function construirRuta() {
       const zs = cz + ESC.tramo / 2, zn = cz - ESC.tramo / 2;
       const ys = E.niveles.map((n) => n.y);
       const zc = E.corr ? (E.corr[0] + E.corr[1]) / 2 : null;
-      let k = nivel[paso.escalera];
+      let k = nivel[E.edificio];
       if (zc !== null) push(cx, ys[k], zc);
       while (k !== paso.a) {
         const yk = ys[k];
@@ -262,7 +272,7 @@ function construirRuta() {
           k--;
         }
       }
-      nivel[paso.escalera] = k;
+      nivel[E.edificio] = k;
       y = ys[k];
       if (zc !== null) push(cx, y, zc);
     }
@@ -471,12 +481,20 @@ function dibujarMinimapa(ub) {
         if (l2) c.fillText(l2, (x0 + x1) / 2, (z0 + z1) / 2 + 8);
       }
     }
-    if (ub.E.esc) {
-      const { cx: ex, cz: ez } = ub.E.esc;
+    if (ub.E.hueco && ub.nivel >= ub.E.nivelesTorre) {
+      const [x0, z0] = M2(ub.E.hueco.x0, ub.E.z0), [x1, z1] = M2(ub.E.hueco.x1, ub.E.z1);
+      c.fillStyle = noche > 0.5 ? '#141a14' : '#2f4a26'; c.fillRect(x0, z0, x1 - x0, z1 - z0);
+      c.fillStyle = '#e9dcc4'; c.font = '600 7px system-ui'; c.textAlign = 'center';
+      c.fillText('(abierto)', (x0 + x1) / 2, (z0 + z1) / 2 + 3);
+    }
+    for (const esc of ub.E.escaleras ? ub.E.escaleras : ub.E.esc ? [ub.E.esc] : []) {
+      const { cx: ex, cz: ez } = esc;
       const [x0, z0] = M2(ex - 1.5, ez - 2.8), [x1, z1] = M2(ex + 1.5, ez + 1.4);
       c.fillStyle = '#9b8f7c';
       c.fillRect(x0, z0, x1 - x0, z1 - z0);
       c.fillStyle = '#1d1b1a';
+      c.font = '600 7px system-ui';
+      c.textAlign = 'center';
       c.fillText('esc.', (x0 + x1) / 2, (z0 + z1) / 2 + 3);
     }
     c.fillStyle = 'rgba(20,16,20,0.8)';
@@ -523,12 +541,12 @@ function lugarActual(ub) {
   const { x, z } = camara.position;
   if (ub) {
     const s = SALAS.find((q) => q.edificio === ub.E.id && q.nivel === ub.nivel && x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && q.tipo !== 'hall');
-    const sala = s ? s.nombre : 'Hall y escalera';
+    let sala = s ? s.nombre : 'Hall y escalera';
     return `${ub.E.nombre} · ${ub.E.niveles[ub.nivel].nombre} · ${sala}`;
   }
   if (z > 66) return 'Av. Túpac Amaru · frente a la Puerta N.° 5';
   if (z > 56 && x > -10 && x < 10) return 'Puerta N.° 5 · Control de seguridad';
-  if (x > -76 && x < -28 && z > 3 && z < 47) return 'Parque';
+  if (x > -76 && x < -34 && z > 3 && z < 47) return 'Parque';
   if (z > 40 && z < 56) return 'Explanada de la Facultad';
   return 'Campus UNI';
 }

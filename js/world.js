@@ -6,7 +6,7 @@ import { M, matsNoche, animables, crearMateriales } from './materiales.js';
 import { crearMaterialCielo } from './shaders.js';
 import { texVallas } from './textures.js';
 import { persona } from './mobiliario.js';
-import { FC, BIB, PR } from './edificios.js';
+import { FC, BIB, PR, huecosTerrenoFC } from './edificios.js';
 
 export { M, matsNoche, animables };
 
@@ -30,13 +30,15 @@ function piso(padre, x0, x1, z0, z1, y, material, escala = 2) {
 function terreno(padre) {
   const forma = new THREE.Shape();
   forma.moveTo(-300, -300); forma.lineTo(300, -300); forma.lineTo(300, 300); forma.lineTo(-300, 300); forma.lineTo(-300, -300);
-  for (const E of [FC, BIB]) {
+  // en la forma, el eje y es -z del mundo
+  const poligonos = [...huecosTerrenoFC().pol, [[BIB.x0, BIB.z0], [BIB.x1, BIB.z0], [BIB.x1, BIB.z1], [BIB.x0, BIB.z1]]];
+  for (const pts of poligonos) {
     const h = new THREE.Path();
-    // en la forma, el eje y es -z del mundo
-    h.moveTo(E.x0, -E.z0); h.lineTo(E.x0, -E.z1); h.lineTo(E.x1, -E.z1); h.lineTo(E.x1, -E.z0); h.lineTo(E.x0, -E.z0);
+    pts.forEach(([x, z], i) => (i ? h.lineTo(x, -z) : h.moveTo(x, -z)));
+    h.lineTo(pts[0][0], -pts[0][1]);
     forma.holes.push(h);
-    sinTerreno.push([E.x0, E.x1, E.z0, E.z1]);
   }
+  sinTerreno.push(...huecosTerrenoFC().rects, [BIB.x0, BIB.x1, BIB.z0, BIB.z1]);
   const g = new THREE.ShapeGeometry(forma);
   g.rotateX(-Math.PI / 2);
   const pos = g.attributes.position, uv = g.attributes.uv;
@@ -219,29 +221,29 @@ function puerta5(padre, lamparas) {
 // ------------------------------------------------------------------ parque
 function parque(padre, lamparas) {
   // caminos
-  piso(padre, -74, -28, 42.4, 46.5, 0.025, M.vereda, 2);   // borde sur, sigue a la explanada
+  piso(padre, -74, -34, 42.4, 46.5, 0.025, M.vereda, 2);   // borde sur, sigue a la explanada
   piso(padre, -52, -48, 2.5, 42.4, 0.025, M.vereda, 2);    // hacia el Pabellón R
-  piso(padre, -74, -28, 23.5, 27, 0.025, M.vereda, 2);     // cruce este-oeste
-  agregarRectMapa(-74, -28, 4, 42.4, '#5c8a3e', 'Parque', 'parque');
+  piso(padre, -74, -34, 23.5, 27, 0.025, M.vereda, 2);     // cruce este-oeste
+  agregarRectMapa(-74, -34, 4, 42.4, '#5c8a3e', 'Parque', 'parque');
   agregarRectMapa(-52, -48, 2.5, 42.4, '#8d877b', null, 'camino');
-  agregarRectMapa(-74, -28, 23.5, 27, '#8d877b', null, 'camino');
-  agregarRectMapa(-74, -28, 42.4, 46.5, '#8d877b', null, 'camino');
+  agregarRectMapa(-74, -34, 23.5, 27, '#8d877b', null, 'camino');
+  agregarRectMapa(-74, -34, 42.4, 46.5, '#8d877b', null, 'camino');
   // bancas a lo largo de los caminos
-  for (const x of [-68, -60, -40, -34]) { banca(x, 22.6, Math.PI); banca(x, 27.9, 0); }
+  for (const x of [-68, -60, -44, -38]) { banca(x, 22.6, Math.PI); banca(x, 27.9, 0); }
   for (const z of [10, 17, 33, 38]) { banca(-53.0, z, Math.PI / 2); banca(-47.0, z, -Math.PI / 2); }
   // gente descansando
   const gente = [
-    [-62, 15, 0.4, 'echado'], [-58.5, 12.5, 1.9, 'echado'], [-38, 33, -0.6, 'echado'], [-66, 34, 2.5, 'echado'],
+    [-62, 15, 0.4, 'echado'], [-58.5, 12.5, 1.9, 'echado'], [-40, 34, -0.6, 'echado'], [-66, 34, 2.5, 'echado'],
     [-42, 13, 0.3, 'suelo'], [-41, 14.6, Math.PI + 0.3, 'suelo'], [-43.1, 14.4, 2.0, 'suelo'],
     [-61, 36, -1.0, 'suelo'], [-59.8, 37.2, 2.4, 'suelo'],
-    [-68, 22.25, Math.PI, 'sentado'], [-40, 28.25, 0, 'sentado'], [-53.35, 17, Math.PI / 2, 'sentado'],
-    [-46.6, 33, -Math.PI / 2, 'sentado'], [-34.6, 22.25, Math.PI, 'sentado'],
+    [-68, 22.25, Math.PI, 'sentado'], [-44, 28.25, 0, 'sentado'], [-53.35, 17, Math.PI / 2, 'sentado'],
+    [-46.6, 33, -Math.PI / 2, 'sentado'], [-38.6, 22.25, Math.PI, 'sentado'],
     [-40.6, 47.6, Math.PI / 2, 'parado'], [-39.6, 47.8, -Math.PI / 2, 'parado'],
   ];
   gente.forEach(([x, z, r, p]) => persona(x, 0, z, r, p));
   // árboles del parque
-  arboles(padre, [[-54, -46, 0, 48], [-76, -26, 21.5, 29], [-76, -26, 40.5, 48], [-64, -56, 10, 18], [-45, -36, 10, 17], [-41, -35, 30, 36], [-69, -63, 31, 37], [-64, -57, 34, 39]], [-73, -29, 5, 41], 45, 777);
-  [[-50, 8], [-50, 20], [-50, 34], [-62, 28.6], [-36, 28.6], [-62, 47.2], [-38, 47.2]].forEach(([x, z]) => farol(x + (x === -50 ? -2.4 : 0), z, lamparas));
+  arboles(padre, [[-54, -46, 0, 48], [-76, -26, 21.5, 29], [-76, -26, 40.5, 48], [-64, -56, 10, 18], [-45, -36, 10, 17], [-43, -37, 31, 37], [-69, -63, 31, 37], [-64, -57, 34, 39]], [-73, -35, 5, 41], 45, 777);
+  [[-50, 8], [-50, 20], [-50, 34], [-62, 28.6], [-40.5, 28.8], [-62, 47.2], [-40, 47.2]].forEach(([x, z]) => farol(x + (x === -50 ? -2.4 : 0), z, lamparas));
 }
 
 // ------------------------------------------------------------------ mundo
@@ -299,33 +301,33 @@ export function construirMundo(escena) {
 
   // ~20 m desde el control hasta la Facultad: área verde con un camino recto a la entrada (según la foto)
   piso(mundo, -10.4, -8.0, 50, 57.6, 0.03, M.vereda, 2);
-  piso(mundo, -10.4, 1.4, 50, 52.4, 0.031, M.vereda, 2);
-  piso(mundo, -1.4, 1.4, 45, 52.4, 0.03, M.vereda, 2);
-  piso(mundo, -28, 62, 42.4, 45, 0.028, M.vereda, 2);   // vereda frente a la Facultad y la Biblioteca
-  piso(mundo, 4.8, 64, 54, 59, 0.03, M.asfalto, 4);      // vía interna hacia el este
-  piso(mundo, 44.6, 47.4, 45, 54, 0.03, M.vereda, 2);    // de la vía a la Biblioteca
+  piso(mundo, -13.4, -8, 50, 52.4, 0.031, M.vereda, 2);
+  piso(mundo, -13.4, -10.6, 45, 52.4, 0.03, M.vereda, 2);   // camino recto a la entrada (izquierda)
+  piso(mundo, -34, 68, 42.4, 45, 0.028, M.vereda, 2);   // vereda frente a la Facultad y la Biblioteca
+  piso(mundo, 4.8, 70, 54, 59, 0.03, M.asfalto, 4);      // vía interna hacia el este
+  piso(mundo, 50.6, 53.4, 45, 54, 0.03, M.vereda, 2);    // de la vía a la Biblioteca
   agregarRectMapa(-10.4, -8, 50, 57.6, '#8d877b', null, 'camino');
-  agregarRectMapa(-10.4, 1.4, 50, 52.4, '#8d877b', null, 'camino');
-  agregarRectMapa(-1.4, 1.4, 45, 52.4, '#8d877b', null, 'camino');
-  agregarRectMapa(-28, 62, 42.4, 45, '#8d877b', null, 'camino');
+  agregarRectMapa(-13.4, -8, 50, 52.4, '#8d877b', null, 'camino');
+  agregarRectMapa(-13.4, -10.6, 45, 52.4, '#8d877b', null, 'camino');
+  agregarRectMapa(-34, 68, 42.4, 45, '#8d877b', null, 'camino');
   agregarRectMapa(-4.8, 4.8, 54, 66, '#55585e', null, 'camino');
-  agregarRectMapa(4.8, 64, 54, 59, '#55585e', null, 'camino');
+  agregarRectMapa(4.8, 70, 54, 59, '#55585e', null, 'camino');
   agregarRectMapa(-13.4, -4.8, 56, 66, '#6f7aa0', null, 'control');
   // jardineras con flores a los lados del camino
-  for (const [x0, x1, z0, z1] of [[-6.2, -2.2, 46.2, 49.2], [2.2, 6.2, 46.2, 49.2]]) {
+  for (const [x0, x1, z0, z1] of [[-18.2, -14.2, 46.2, 49.2], [-9.8, -5.8, 46.2, 49.2]]) {
     caja(mundo, x0, x1, 0, 0.3, z0, z1, M.concreto, {});
     for (let x = x0 + 0.5; x < x1; x += 0.9) for (let z = z0 + 0.5; z < z1; z += 0.9)
       geoALote(new THREE.IcosahedronGeometry(0.38, 0).translate(x, 0.55, z), (Math.round(x * 3 + z) % 3) ? M.planta : M.flores);
   }
-  [[-2.4, 53.0], [2.4, 53.0], [-2.4, 46.2], [2.4, 46.2], [24, 45.8], [36, 45.8], [-20, 45.8], [-11.2, 55.5]].forEach(([x, z]) => farol(x, z, lamparas));
-  [[-12, 47.5, Math.PI / 2], [12, 47.5, -Math.PI / 2]].forEach(([x, z, r]) => banca(x, z, r));
+  [[-14, 53.4], [-10, 53.4], [-14, 45.6], [-10, 45.6], [32.5, 45.8], [36, 45.8], [-21, 45.8], [-7, 55.5]].forEach(([x, z]) => farol(x, z, lamparas));
+  [[-20.5, 47.5, Math.PI / 2], [4.5, 47.5, -Math.PI / 2]].forEach(([x, z, r]) => banca(x, z, r));
   // estudiantes en el área verde de la entrada
-  persona(-16, 0, 49, 0.5, 'suelo'); persona(-15, 0, 50.2, Math.PI + 0.4, 'suelo');
+  persona(-3, 0, 48, 0.5, 'suelo'); persona(-2, 0, 49.2, Math.PI + 0.4, 'suelo');
   persona(9, 0, 48.6, -1.2, 'echado');
-  persona(-12.35, 0, 47.5, Math.PI / 2, 'sentado');
+  persona(-20.15, 0, 47.5, Math.PI / 2, 'sentado');
   persona(15, 0, 43.8, -Math.PI / 2, 'parado');
   persona(-6, 0, 53.4, Math.PI / 2, 'parado');
-  arboles(mundo, [[-11, 2, 45, 58], [-7, 7, 44, 53], [4, 70, 53, 60], [-30, 64, 40, 45.6], [-15, -8, 46.5, 49.5], [-17, -14, 48, 51.5], [8, 10.5, 47.5, 50]], [-26, 28, 46, 53.4], 16, 3131);
+  arboles(mundo, [[-11, 2, 49, 58], [-22, -4, 44, 53.5], [4, 72, 53, 60], [-36, 70, 40, 45.6], [-4, 0, 46.5, 50.5], [3, 10.5, 46.5, 50], [17, 31, 44, 56]], [-26, 30, 46, 53.4], 16, 3131);
 
   parque(mundo, lamparas);
   // frente del Pabellón R
@@ -333,8 +335,8 @@ export function construirMundo(escena) {
 
   // árboles del resto del campus
   arboles(mundo, [
-    [-27, 27, 19, 54], [29, 63, 21, 48], [-84, -43, -18, 6], [-20, 20, 40, 70], [-30, 66, 40, 60],
-    [-76, -26, 3, 49], [-200, 200, 62, 200],
+    [-33, 33, 19, 54], [35, 69, 21, 48], [-84, -43, -18, 6], [-20, 20, 40, 70], [-36, 72, 40, 60],
+    [-76, -33, 3, 49], [-200, 200, 62, 200],
   ], null, 100, 4242);
 
   return { mundo, cielo, sol, hemi, lamparas };

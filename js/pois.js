@@ -45,10 +45,11 @@ export const POIS = [
   },
   {
     id: 'fc', nombre: 'Facultad de Ciencias', categoria: 'Edificio principal',
-    pos: [0, 44.2], y: 0, altura: 2.9, parada: [0, 48],
+    pos: [-12, 44.4], y: 0, altura: 2.9, parada: [-12, 48],
     html: `
-      <p>Unos 20 m después del control, cruzando el área verde por un camino recto, está el edificio de la <b>Facultad de Ciencias</b>:
-      concreto a la vista, ventanas corridas y paneles rojizos. Tiene un <b>sótano y cuatro pisos</b>, unidos por una escalera en U en el hall central.</p>
+      <p>Unos 20 m después del control, cruzando el área verde por un camino recto, está el edificio de la <b>Facultad de Ciencias</b>,
+      de concreto blanco con ladrillo caravista. El sótano y los pisos 1 y 2 forman un solo bloque; los <b>pisos 3 y 4 se separan en dos partes</b>
+      (izquierda y derecha) con un espacio abierto al medio.</p>
       <ul>
         <li><b>6 de agosto de 1960</b>: la Ley N.° 13417 crea la Facultad de Ciencias Físicas y Matemáticas.</li>
         <li><b>1983</b>: la Ley N.° 23733 crea la actual <b>Facultad de Ciencias</b>.</li>
@@ -57,6 +58,14 @@ export const POIS = [
       </ul>
       <p>Al costado (a la derecha) está el edificio blanco de la <b>Biblioteca</b>. Por la izquierda se llega al <b>parque</b> y al <b>Pabellón R</b>.</p>`,
     fuentes: [F.historia, F.gaceta],
+  },
+  {
+    id: 'pileta', nombre: 'Pileta y terraza del cafetín', categoria: 'Exterior de la Facultad',
+    pos: [24, 50], y: 0, altura: 2.0, parada: [24, 44.4],
+    html: `
+      <p>Frente al cafetín, en la parte derecha de la Facultad, está su <b>terraza</b>: muro bajo de ladrillo, mesas y toldo a rayas rojas y blancas.
+      Afuera, en el jardín, está la <b>pileta octogonal</b>, rodeada de adoquines y jardineras con flores moradas.</p>`,
+    fuentes: [],
   },
   {
     id: 'parque', nombre: 'Parque', categoria: 'Áreas verdes',
@@ -74,7 +83,8 @@ export const POIS = [
     html: `
       <p>El <b>Pabellón R</b> está un poco alejado de la Facultad y de la Biblioteca. Tiene <b>3 pisos</b> y solo aulas.</p>
       <ul>
-        <li>La <b>escalera está por fuera</b> del edificio, en una torre al extremo este.</li>
+        <li>Es de <b>concreto blanco con ladrillo caravista</b>, como el resto de la Facultad (aproximación).</li>
+        <li>La <b>escalera está por fuera</b> del edificio, con parapetos macizos de concreto.</li>
         <li>A cada piso se entra por una galería exterior.</li>
         <li>Las aulas son grandes, con <b>mesas escalonadas</b> y <b>pizarra de tiza</b>.</li>
       </ul>
@@ -93,25 +103,27 @@ export const POIS = [
 
   // ---------------------------------------------------------------- Facultad: piso 1
   {
-    id: 'hallFC', nombre: 'Hall · Directorio', categoria: 'Facultad · Piso 1',
-    pos: [1.8, 35.5], y: 0, altura: 2.3, parada: [0, 37.5],
+    id: 'hallFC', nombre: 'Hall de entrada · Directorio', categoria: 'Facultad · Piso 1',
+    pos: [-13.8, 36.4], y: 0, altura: 2.35, parada: [-12, 38.6],
     html: `
-      <p>Desde el hall se sube y se baja por la escalera central. Así está repartido el edificio:</p>
+      <p>El edificio tiene <b>dos escaleras interiores</b>: una a la izquierda, junto a esta entrada, y otra al fondo de la parte derecha,
+      junto al cafetín y a la Tienda de Willy. El sótano y los pisos 1 y 2 son continuos; los pisos 3 y 4 están separados en dos partes,
+      así que a cada parte se sube por su propia escalera.</p>
       <div class="dato">
         <b>Piso 4</b><span>Derecha: laboratorios de Química · Izquierda: aulas (sobre todo de Matemática)</span>
         <b>Piso 3</b><span>Derecha: Labs. de CC 1, 2 y 3 · Izquierda: Labs. 4 y 5 y el salón del CEC</span>
-        <b>Piso 2</b><span>Decanato, Estadística, direcciones de las escuelas y SS.HH.</span>
-        <b>Piso 1</b><span>Cafetín, Tienda de Willy y casilleros</span>
-        <b>Sótano</b><span>Laboratorios de Física y aulas de Ingeniería Física</span>
-      </div>
-      <p>No hay un edificio por escuela: todas comparten este edificio.</p>`,
+        <b>Piso 2</b><span>Izquierda: Decanato, Estadística y SS.HH. · Derecha: direcciones de las escuelas</span>
+        <b>Piso 1</b><span>Izquierda: entrada · Centro: depósitos con portones · Derecha: Tienda de Willy y cafetín · Casilleros en el pasillo</span>
+        <b>Sótano</b><span>Laboratorios de Física · Derecha: aulas de Ingeniería Física</span>
+      </div>`,
     fuentes: [],
   },
   {
     id: 'cafetin', nombre: 'Cafetín', categoria: 'Facultad · Piso 1', sala: 'cafetin',
     html: `
-      <p>Ocupa toda el ala izquierda del primer piso. Venden <b>menú</b> (entrada y segundo), y junto a la entrada hay una fila de
-      <b>microondas</b> para calentar la comida que uno trae.</p>
+      <p>Está en el primer piso de la parte derecha, junto a la Tienda de Willy y a la escalera del fondo. Se abre hacia afuera con una
+      <b>terraza con toldo a rayas rojas y blancas</b>, frente a la pileta.
+      Venden <b>menú</b> (entrada y segundo), y hay una fila de <b>microondas</b> para calentar la comida que uno trae.</p>
       <div class="curso">Del curso: las personas son geometrías simples combinadas en una sola malla con colores por vértice
       (<code>vertexColors</code>). Todas se dibujan con una sola llamada.</div>`,
     fuentes: [],
@@ -119,14 +131,15 @@ export const POIS = [
   {
     id: 'willy', nombre: 'Tienda de Willy', categoria: 'Facultad · Piso 1', sala: 'willy',
     html: `
-      <p>La <b>tiendita de Willy</b>, un clásico de la Facultad: snacks, gaseosas y golosinas para aguantar hasta la siguiente clase.</p>`,
+      <p>La <b>tiendita de Willy</b>, un clásico de la Facultad: snacks, gaseosas y golosinas para aguantar hasta la siguiente clase, y aquí también se
+      <b>sacan copias</b>. Está junto al cafetín, en la parte derecha del primer piso.</p>`,
     fuentes: [],
   },
   {
     id: 'casilleros', nombre: 'Casilleros', categoria: 'Facultad · Piso 1',
-    pos: [16, 31], y: 0, altura: 2.3, parada: [12, 31],
+    pos: [0, 31], y: 0, altura: 2.3, parada: [-4, 31],
     html: `
-      <p>El pasillo derecho del primer piso está lleno de <b>casilleros</b> para dejar la mochila, la bata o los materiales.</p>
+      <p>El pasillo del primer piso está lleno de <b>casilleros</b> para dejar la mochila, la bata o los materiales.</p>
       <div class="curso">Del curso: toda la pared de casilleros es una caja con una sola textura (un casillero de 1 m × 2 m) que se repite gracias a sus
       coordenadas UV calculadas en metros.</div>`,
     fuentes: [],
@@ -222,7 +235,13 @@ export const POIS = [
   {
     id: 'labQuimica', nombre: 'Laboratorios de Química', categoria: 'Facultad · Piso 4', sala: 'labQuimica',
     html: `
-      <p>En el cuarto piso, a la derecha, están los <b>laboratorios de Química</b>: mesones con matraces, una campana extractora y la tabla periódica.</p>
+      <p>En el cuarto piso, a la derecha, están los <b>laboratorios de Química</b>. Como en las fotos de los laboratorios:</p>
+      <ul>
+        <li>Mesones blancos con encimera gris y estantes de reactivos.</li>
+        <li>Persianas en las ventanas.</li>
+        <li>Balones de gas, refrigeradoras de acero, armarios y una estufa de secado.</li>
+        <li>Termos de nitrógeno líquido y bancos de madera.</li>
+      </ul>
       <div class="curso">Del curso: los matraces son la malla <code>models/matraz.obj</code> (v / vn / f), cargada con <code>OBJLoader</code> como el lector de
       .obj de la semana 10. La tetera es la tetera de Utah que usamos en clase.</div>`,
     fuentes: [F.quimica],
@@ -238,8 +257,8 @@ export const POIS = [
   {
     id: 'salaProfes', nombre: 'Sala de Profesores', categoria: 'Edificio de la Biblioteca · Piso 1', sala: 'salaProfes',
     html: `
-      <p>El edificio blanco junto a la Facultad tiene <b>dos pisos y un sótano</b>. Su frente izquierdo tiene aletas inclinadas, paneles rojos y una mampara de vidrio;
-      en el lado derecho está el <b>Centro de Investigación de la Facultad de Ciencias</b>, con su esquina de vidrio.</p>
+      <p>El edificio blanco junto a la Facultad tiene <b>dos pisos y un sótano</b>. En su lado izquierdo está el <b>Centro de Investigación de la Facultad de Ciencias</b>,
+      con su esquina de vidrio; el frente derecho tiene aletas inclinadas, paneles rojos y una mampara de vidrio.</p>
       <ul>
         <li>En el primer piso, a la izquierda, está la <b>sala de profesores</b>.</li>
         <li>A la derecha hay laboratorios de Química y aulas.</li>
@@ -270,44 +289,54 @@ export const PASOS = [
   { parada: 'control' },
   { ir: [-9.2, 57] },
   { ir: [-9.2, 51.2] },
-  { ir: [-1, 51.2] },
+  { ir: [-12, 51.2] },
   { parada: 'fc' },
-  { ir: [0, 41.5] },
+  { ir: [-12, 41.5] },
   { parada: 'hallFC' },
-  { parada: 'cafetin' },
-  { ir: [3, 31] },
-  { parada: 'willy' },
+  { ir: [-12, 31] },
   { parada: 'casilleros' },
-  { escalera: 'fc', a: 0 },
-  { parada: 'labFisica' },
+  { parada: 'willy' },
+  { parada: 'cafetin' },
+  // escalera del fondo (derecha) al sótano
+  { escalera: 'escB', a: 0 },
   { parada: 'aulaIngFis' },
-  { escalera: 'fc', a: 2 },
+  { parada: 'labFisica' },
+  // escalera de la entrada (izquierda) al piso 2
+  { escalera: 'escA', a: 2 },
   { parada: 'decanato' },
+  { parada: 'escIngFis' },
   { parada: 'escFisica' },
   { parada: 'escMate' },
   { parada: 'escQuimica' },
   { parada: 'escCC' },
-  { parada: 'escIngFis' },
-  { escalera: 'fc', a: 3 },
+  // parte derecha: pisos 3 y 4
+  { escalera: 'escB', a: 3 },
   { parada: 'labCC' },
-  { parada: 'cec' },
-  { escalera: 'fc', a: 4 },
+  { escalera: 'escB', a: 4 },
   { parada: 'labQuimica' },
+  { escalera: 'escB', a: 2 },
+  // parte izquierda: pisos 3 y 4
+  { escalera: 'escA', a: 3 },
+  { parada: 'cec' },
+  { escalera: 'escA', a: 4 },
   { parada: 'aulas' },
-  { escalera: 'fc', a: 1 },
-  { ir: [0, 37] },
-  { ir: [0, 44.5] },
-  { ir: [46, 44.5] },
-  { ir: [46, 36] },
+  { escalera: 'escA', a: 1 },
+  { ir: [-12, 31] },
+  { ir: [-12, 38.6] },
+  { ir: [-12, 41.5] },
+  { ir: [-12, 44.5] },
+  { parada: 'pileta' },
+  { ir: [52, 44.5] },
+  { ir: [52, 36] },
   { parada: 'salaProfes' },
   { escalera: 'bib', a: 0 },
   { parada: 'astronomia' },
   { escalera: 'bib', a: 2 },
   { parada: 'biblioteca' },
   { escalera: 'bib', a: 1 },
-  { ir: [46, 36] },
-  { ir: [46, 44.5] },
-  { ir: [-26, 44.5] },
+  { ir: [52, 36] },
+  { ir: [52, 44.5] },
+  { ir: [-36, 44.5] },
   { parada: 'parque' },
   { ir: [-50, 44] },
   { ir: [-50, 9] },

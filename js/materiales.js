@@ -78,7 +78,31 @@ export function crearMateriales() {
   M.naranja = lambert({ color: 0xff6a1a });
   M.amarilloVia = lambert({ color: 0xf2c218 });
   M.galvanizado = lambert({ color: 0xb8bcc0 });
-  M.fachadaR = fachada('#cdb59b', '#efe6d8', '#56728c', 5);
+  // Pabellón R: concreto blanco con ladrillo caravista y ventanas altas (según fotos)
+  const tr = T.texFachadaLadrillo(21);
+  M.fachadaR = lambert({ map: tr.map, emissiveMap: tr.emisivo, emissive: 0xffffff, emissiveIntensity: 0 });
+  matsNoche.push(M.fachadaR);
+  M.ladrillo = lambert({ map: T.texLadrillo() });
+  // fachadas de las alas hacia el patio de la Facultad (según fotos: concreto blanco y ladrillo)
+  const tp = T.texFachadaLadrillo(33);
+  M.fachadaPatioFC = lambert({ map: tp.map, emissiveMap: tp.emisivo, emissive: 0xffffff, emissiveIntensity: 0 });
+  matsNoche.push(M.fachadaPatioFC);
+  M.porton = lambert({ map: T.texPorton() });
+  M.adoquin = lambert({ map: T.texAdoquin() });
+  M.toldo = lambert({ map: T.texToldo(), side: THREE.DoubleSide });
+  M.agua = lambert({ color: 0x8fc9df });
+  M.floresMoradas = lambert({ color: 0x7b4fb8 });
+  M.concretoBlanco = lambert({ map: T.texPintura('#eceae4', 17) });
+  // laboratorios de Química (según fotos)
+  M.persiana = interior({ map: T.texPersianas() }, 0xb8b8b4);
+  M.gabinete = interior({ map: T.texGabinete() }, 0x55554f);
+  M.encimera = interior({ color: 0x5d6166 }, 0x151515);
+  M.acero = new THREE.MeshStandardMaterial({ color: 0xb9bdc1, metalness: 0.6, roughness: 0.35 });
+  M.estufa = interior({ color: 0x3f7fd0 }, 0x101828);
+  M.balonVerde = lambert({ color: 0x3f6f5a });
+  M.balonGris = lambert({ color: 0x8c9196 });
+  M.termo = interior({ color: 0xe8e6df }, 0x303030);
+  M.termoAzul = interior({ color: 0x6f9fb0 }, 0x102028);
   M.fachadaCiudad = fachada('#9c968e', '#c8c2b8', '#3e5468', 6);
   M.fachadaCaseta = fachada('#e8e1d3', '#ffffff', '#4f6c86', 3);
 }

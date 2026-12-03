@@ -150,16 +150,23 @@ export function plano(x, y, z, ancho, alto, rotY, material) {
 // eje 'x': muro en z = fijo, recorre x. eje 'z': muro en x = fijo, recorre z.
 export function muro(padre, eje, fijo, desde, hasta, base, tope, mats, { grosor = 0.25, huecos = [], uv = null, escala = 1, colision = true } = {}) {
   const a0 = Math.min(desde, hasta), a1 = Math.max(desde, hasta);
-  const hs = huecos.map(([c, w, yi, ys]) => [Math.max(a0, c - w / 2), Math.min(a1, c + w / 2), yi ?? base, ys ?? base + 2.2]).sort((p, q) => p[0] - q[0]);
+  const hs = huecos.map(([c, w, yi, ys]) => [Math.max(a0, c - w / 2), Math.min(a1, c + w / 2), yi ?? base, ys ?? base + 2.2]);
+  // franjas horizontales entre los bordes de todos los huecos; en cada franja, el muro es el
+  // complemento vertical de las aberturas que la cubren (permite una puerta por piso en la misma posición)
+  const cortes = [...new Set([a0, a1, ...hs.flatMap(([p, q]) => [p, q])])].filter((v) => v >= a0 && v <= a1).sort((p, q) => p - q);
   const tramos = [];
-  let cur = a0;
-  for (const [h0, h1, yi, ys] of hs) {
-    if (h0 > cur) tramos.push([cur, h0, base, tope]);
-    if (yi > base) tramos.push([h0, h1, base, yi]); // antepecho bajo la abertura
-    if (ys < tope) tramos.push([h0, h1, ys, tope]); // dintel
-    cur = Math.max(cur, h1);
+  for (let k = 0; k < cortes.length - 1; k++) {
+    const p0 = cortes[k], p1 = cortes[k + 1];
+    if (p1 - p0 < 0.005) continue;
+    const m = (p0 + p1) / 2;
+    const ab = hs.filter(([p, q]) => m > p && m < q).map(([, , yi, ys]) => [yi, ys]).sort((u, v) => u[0] - v[0]);
+    let y = base;
+    for (const [yi, ys] of ab) {
+      if (yi > y) tramos.push([p0, p1, y, yi]);
+      y = Math.max(y, ys);
+    }
+    if (y < tope) tramos.push([p0, p1, y, tope]);
   }
-  if (cur < a1) tramos.push([cur, a1, base, tope]);
   const g2 = grosor / 2;
   for (const [p0, p1, y0, y1] of tramos) {
     if (p1 - p0 < 0.01 || y1 - y0 < 0.01) continue;
@@ -186,6 +193,18 @@ export function losa(padre, x0, x1, z0, z1, yTope, mats, { espesor = 0.25, hueco
   }
 }
 
+// Losa con varios huecos rectangulares que no se superponen en x
+export function losaHuecos(padre, x0, x1, z0, z1, yTope, mats, huecos = [], op = {}) {
+  const hs = huecos.filter(Boolean).sort((a, b) => a[0] - b[0]);
+  let cur = x0;
+  for (const h of hs) {
+    if (h[0] > cur) losa(padre, cur, h[0], z0, z1, yTope, mats, op);
+    losa(padre, h[0], h[1], z0, z1, yTope, mats, { ...op, hueco: [h[0], h[1], h[2], h[3]] });
+    cur = h[1];
+  }
+  if (cur < x1) losa(padre, cur, x1, z0, z1, yTope, mats, op);
+}
+
 // ---------------------------------------------------------------- escalera en U
 // Núcleo de escalera de 3 m de ancho. Los tramos suben hacia el norte (-z) por la mitad oeste,
 // giran en un descanso y vuelven hacia el sur por la mitad este. Se llega/sale por el lado sur.
@@ -194,7 +213,7 @@ export const ESC = { ancho: 3, tramo: 2.8, descanso: 1.4 };
 export function huecoEscalera(cx, cz) {
   return [cx - 1.5, cx + 1.5, cz - ESC.tramo / 2 - ESC.descanso, cz + ESC.tramo / 2];
 }
-export function escalera(padre, cx, cz, niveles, mats, { muros = true, baseMuros = null, topeMuros = null, muroNorte = false } = {}) {
+export function escalera(padre, cx, cz, niveles, mats, { muros = true, baseMuros = null, topeMuros = null, muroNorte = false, exterior = false, ladoParapeto = 'este' } = {}) {
   const { matPeldano, matMuro, matBaranda } = mats;
   const zs = cz + ESC.tramo / 2, zn = cz - ESC.tramo / 2, zd = zn - ESC.descanso;
   const nPel = 10;
@@ -224,11 +243,48 @@ export function escalera(padre, cx, cz, niveles, mats, { muros = true, baseMuros
   // pasamanos sobre el muro divisorio
   // baranda en el último piso, sobre el tramo que ya no sube
   caja(padre, cx - 1.5, cx - 0.05, yTop, yTop + 1.0, zs - 0.06, zs + 0.06, matBaranda, { colision: true });
+  // en el nivel más bajo no se puede caminar bajo el tramo B (la cabeza chocaría con su parte inferior)
+  agregarColisionador(cx + 0.05, cx + 1.5, zd, zs - 1.2, yBase, yBase + 0.9);
   if (muros) {
     const b = baseMuros ?? yBase, t = topeMuros ?? yTop + 3;
-    caja(padre, cx - 1.65, cx - 1.5, b, t, zd, zs, matMuro, { colision: true, uv: [8, 7] });
-    caja(padre, cx + 1.5, cx + 1.65, b, t, zd, zs, matMuro, { colision: true, uv: [8, 7] });
-    if (muroNorte) caja(padre, cx - 1.65, cx + 1.65, b, t, zd - 0.15, zd, matMuro, { colision: true, uv: [8, 7] });
+    const xOeste = [cx - 1.65, cx - 1.5], xEste = [cx + 1.5, cx + 1.65];
+    if (!exterior) {
+      caja(padre, ...xOeste, b, t, zd, zs, matMuro, { colision: true, uv: [8, 7] });
+      caja(padre, ...xEste, b, t, zd, zs, matMuro, { colision: true, uv: [8, 7] });
+      if (muroNorte) caja(padre, cx - 1.65, cx + 1.65, b, t, zd - 0.15, zd, matMuro, { colision: true, uv: [8, 7] });
+    } else {
+      // escalera exterior (según fotos): muro completo del lado del edificio y parapetos macizos
+      // de concreto que siguen la pendiente del tramo del otro lado. Bajo tierra (y < 0) todo es muro.
+      const xPar = ladoParapeto === 'este' ? xEste : xOeste;
+      const xMuro = ladoParapeto === 'este' ? xOeste : xEste;
+      caja(padre, ...xMuro, b, t, zd, zs, matMuro, { colision: true, uv: [8, 7] });
+      agregarColisionador(xPar[0], xPar[1], zd, zs, b, t);
+      agregarColisionador(cx - 1.65, cx + 1.65, zd - 0.15, zd, b, t);
+      const yS = Math.max(b, Math.min(0, t));
+      if (b < 0) {
+        caja(padre, ...xPar, b, yS, zd, zs, matMuro, {});
+        caja(padre, cx - 1.65, cx + 1.65, b, yS, zd - 0.15, zd, matMuro, {});
+      }
+      for (let k = 0; k < niveles.length - 1; k++) {
+        const y = niveles[k], h = niveles[k + 1] - y, hm = y + h / 2;
+        if (y < 0) continue;
+        // parapeto inclinado: sigue al tramo B (lado este) o al tramo A (lado oeste)
+        const [zA, yA, zB, yB] = ladoParapeto === 'este' ? [zn, hm, zs, y + h] : [zs, y, zn, hm];
+        const f = new THREE.Shape();
+        f.moveTo(-zA, yA - 0.45);
+        f.lineTo(-zB, yB - 0.45);
+        f.lineTo(-zB, yB + 1.0);
+        f.lineTo(-zA, yA + 1.0);
+        f.lineTo(-zA, yA - 0.45);
+        const g = new THREE.ExtrudeGeometry(f, { depth: 0.15, bevelEnabled: false });
+        g.rotateY(Math.PI / 2);
+        g.translate(xPar[0], 0, 0);
+        geoALote(g, matMuro);
+        // parapetos del descanso
+        caja(padre, ...xPar, hm - 0.45, hm + 1.0, zd - 0.15, zn, matMuro, {});
+        caja(padre, cx - 1.65, cx + 1.65, hm - 0.45, hm + 1.0, zd - 0.15, zd, matMuro, {});
+      }
+    }
   }
 }
 

@@ -300,32 +300,83 @@ async function cargarMatraz() {
   return geoMatraz;
 }
 
+// Laboratorio de Química (según fotos): persianas blancas en el muro de ventanas, mesones blancos con
+// encimera gris y estantes de reactivos, balones de gas, refrigeradoras de acero, armarios blancos,
+// estufa de secado azul, termos de nitrógeno líquido, bancos de madera y mesa de trabajo con sillas negras.
 async function labQuimica(padre, s) {
   const L = local(padre, s);
-  const { W, D, cajaL, colL, fondo, mundo } = L;
-  // mesones a los costados
-  for (const [u0, u1] of [[0.12, 1.0], [W - 1.0, W - 0.12]]) {
-    cajaL(u0, u1, 0, 0.85, 1.0, D - 0.3, M.blanco, { colision: true });
-    cajaL(u0 - 0.02, u1 + 0.02, 0.85, 0.92, 0.98, D - 0.28, M.negro);
-  }
-  // islas centrales
-  for (const [u0, u1] of [[2.0, W / 2 - 1.3], [W / 2 + 1.3, W - 2.0]]) {
+  const { W, D, cajaL, colL, fondo, lateral, mundo } = L;
+  const gab = (u0, u1, v0, v1) => {
+    cajaL(u0, u1, 0, 0.86, v0, v1, M.gabinete, { colision: true, uv: [1, 3.5] });
+    cajaL(u0 - 0.02, u1 + 0.02, 0.86, 0.92, v0 - 0.02, v1 + 0.02, M.encimera);
+  };
+  // estante abierto de reactivos sobre un mesón: dos parantes y tres repisas
+  const estante = (u0, u1, v0, v1) => {
+    for (const u of [u0, u1 - 0.04]) cajaL(u, u + 0.04, 0.92, 2.1, v0, v1, M.blanco);
+    for (const y of [1.3, 1.7, 2.06]) cajaL(u0, u1, y, y + 0.03, v0, v1, M.blanco);
+  };
+  // muro de ventanas (fondo): persianas y mesón corrido
+  fondo(W / 2, 2.0, W - 0.6, 2.0, M.persiana);
+  gab(0.3, W - 0.3, D - 0.75, D - 0.12);
+  // muro izquierdo: mesón largo con estante de reactivos encima
+  gab(0.12, 0.8, 1.2, D - 0.9);
+  estante(0.12, 0.45, 1.3, D - 1.0);
+  // islas centrales con su estante
+  for (const [u0, u1] of [[1.9, W / 2 - 1.3], [W / 2 + 1.3, W - 2.2]]) {
     if (u1 - u0 < 1) continue;
-    cajaL(u0, u1, 0, 0.85, 2.4, 3.6, M.blanco, { colision: true });
-    cajaL(u0 - 0.02, u1 + 0.02, 0.85, 0.92, 2.38, 3.62, M.negro);
+    gab(u0, u1, 2.4, 3.5);
+    estante(u0 + 0.1, u1 - 0.1, 2.85, 3.05);
+    // banco de madera junto a la isla
+    for (let u = u0 + 0.5; u < u1; u += 1.2) {
+      const [x, z] = mundo(u, 3.95);
+      geoALote(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 16).translate(x, s.y + 0.68, z), M.madera);
+      geoALote(new THREE.CylinderGeometry(0.03, 0.05, 0.66, 6).translate(x, s.y + 0.33, z), M.negro);
+    }
   }
-  // campana extractora y tabla periódica
-  cajaL(W - 3.4, W - 1.2, 0, 0.9, D - 0.85, D - 0.12, M.blanco, { colision: true });
-  cajaL(W - 3.4, W - 1.2, 2.0, 2.7, D - 0.85, D - 0.12, M.blanco);
-  cajaL(W - 3.4, W - 3.3, 0.9, 2.0, D - 0.85, D - 0.12, M.blanco);
-  cajaL(W - 1.3, W - 1.2, 0.9, 2.0, D - 0.85, D - 0.12, M.blanco);
-  cajaL(W - 3.3, W - 1.3, 0.92, 1.98, D - 0.86, D - 0.84, M.vidrio);
-  fondo(Math.max(2.2, W / 2 - 1.5), 1.9, 2.4, 1.2, new THREE.MeshLambertMaterial({ map: T.texTablaPeriodica(), emissive: 0x202020 }));
-  // matraces: malla OBJ (models/matraz.obj) con líquidos de colores
+  // muro derecho: refrigeradoras de acero, armario blanco y cabina de balanza
+  cajaL(W - 0.85, W - 0.12, 0, 1.8, 0.9, 1.7, M.acero, { colision: true });
+  cajaL(W - 0.85, W - 0.12, 0, 1.85, 1.8, 2.6, M.acero, { colision: true });
+  cajaL(W - 0.75, W - 0.12, 0, 2.1, 2.8, 4.0, M.blanco, { colision: true });
+  cajaL(W - 0.8, W - 0.12, 0, 0.9, 4.3, 5.6, M.gabinete, { colision: true, uv: [1, 3.5] });
+  cajaL(W - 0.8, W - 0.12, 0.9, 1.5, 4.4, 5.5, M.vidrio);
+  lateral('der', 1.75, 2.45, 1.7, 0.85, new THREE.MeshLambertMaterial({ map: T.texTablaPeriodica(), emissive: 0x202020 }));
+  // estufa de secado (puerta azul) sobre el mesón del fondo
+  cajaL(W - 2.6, W - 1.8, 0.92, 1.62, D - 0.72, D - 0.18, M.blanco);
+  cajaL(W - 2.55, W - 2.05, 1.0, 1.55, D - 0.74, D - 0.72, M.estufa);
+  // balones de gas con reguladores, junto al mesón izquierdo
+  for (const [u, mat] of [[1.15, M.balonVerde], [1.6, M.balonGris]]) {
+    const [x, z] = mundo(u, D - 1.25);
+    geoALote(new THREE.CylinderGeometry(0.12, 0.12, 1.25, 16).translate(x, s.y + 0.63, z), mat);
+    geoALote(new THREE.SphereGeometry(0.12, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, s.y + 1.25, z), mat);
+    caja(null, x - 0.05, x + 0.05, s.y + 1.36, s.y + 1.5, z - 0.05, z + 0.05, M.metal, {});
+  }
+  colL(0.95, 1.8, D - 1.45, D - 1.05, 0, 1.5);
+  // termos de nitrógeno líquido cerca de la entrada
+  for (const [u, v, r, h, mat] of [[1.0, 0.8, 0.24, 0.62, M.termo], [1.55, 1.0, 0.2, 0.55, M.termoAzul]]) {
+    const [x, z] = mundo(u, v);
+    geoALote(new THREE.CylinderGeometry(r, r, h, 18).translate(x, s.y + h / 2, z), mat);
+    geoALote(new THREE.CylinderGeometry(r * 0.45, r * 0.55, 0.12, 14).translate(x, s.y + h + 0.06, z), M.azul);
+  }
+  colL(0.7, 1.8, 0.55, 1.25, 0, 0.8);
+  // mesa de trabajo con sillas negras
+  if (W >= 9) {
+    mesaL(L, W - 3.3, W - 1.9, 1.0, 1.9, 0.76, M.negro);
+    for (const v of [1.15, 1.75]) {
+      cajaL(W - 3.85, W - 3.45, 0.44, 0.5, v - 0.2, v + 0.2, M.negro);   // asiento
+      cajaL(W - 3.85, W - 3.8, 0.5, 0.95, v - 0.2, v + 0.2, M.negro);    // respaldo
+      for (const [du, dv] of [[0.03, -0.17], [0.37, -0.17], [0.03, 0.17], [0.37, 0.17]])
+        cajaL(W - 3.85 + du - 0.015, W - 3.85 + du + 0.015, 0, 0.44, v + dv - 0.015, v + dv + 0.015, M.negro);
+    }
+  }
+  // letreros: salida y botiquín
+  letreroL(padre, s, 'izq', 0.6, 2.35, ['SALIDA ←'], { fondo: '#1f8a4c', tam: 90 }, 0.7, 0.24);
+  letreroL(padre, s, 'der', 2.2, 2.25, ['+ BOTIQUÍN'], { fondo: '#ffffff', color: '#c0392b', borde: '#c0392b', tam: 80 }, 0.6, 0.2);
+  // matraces (malla OBJ models/matraz.obj) con líquidos de colores sobre los mesones
   const geo = await cargarMatraz();
   const colores = [0x3fa7ff, 0xff5a8a, 0x7be36b, 0xffc93f, 0xb56bff, 0x45e0d0];
   const pos = [];
-  for (let v = 1.6; v < D - 0.8; v += 1.4) pos.push([0.56, v], [W - 0.56, v]);
+  for (let v = 1.8; v < D - 1.5; v += 1.3) pos.push([0.6, v]);
+  for (let u = 1.2; u < W - 3; u += 1.6) pos.push([u, D - 0.45]);
   pos.forEach(([u, v], i) => {
     const [x, z] = mundo(u, v);
     if (geo) {
@@ -336,22 +387,30 @@ async function labQuimica(padre, s) {
     }
     const liq = new THREE.CylinderGeometry(0.06, 0.108, 0.1, 16);
     liq.translate(x, s.y + 0.975, z);
-    const mat = matLiquido(colores[i % colores.length]);
-    geoALote(liq, mat);
+    geoALote(liq, matLiquido(colores[i % colores.length]));
   });
   if (s.tetera) {
-    const [x, z] = mundo(W - 0.56, 2.3);
+    const [x, z] = mundo(W / 2 + 2.0, 2.95);
     const tetera = new THREE.Mesh(new TeapotGeometry(0.12, 10), new THREE.MeshStandardMaterial({ color: 0xc9d3dc, metalness: 0.3, roughness: 0.35 }));
     tetera.position.set(x, s.y + 1.01, z);
     padre.add(tetera);
-    etiqueta(padre, 'Tetera de Utah', x, s.y + 1.55, z, 1.5);
-    const [xm, zm] = mundo(0.56, 3.0);
-    etiqueta(padre, 'Matraz · models/matraz.obj', xm, s.y + 1.6, zm, 2.6);
-    // burbujas (sistema de partículas)
-    const [xb, zb] = mundo(W - 0.56, 1.5);
+    etiqueta(padre, 'Tetera de Utah', x, s.y + 2.45, z, 1.5);
+    const [xm, zm] = mundo(0.6, 3.0);
+    etiqueta(padre, 'Matraz · models/matraz.obj', xm, s.y + 2.45, zm, 2.6);
+    const [xb, zb] = mundo(W / 2 - 2.2, 2.95);
     burbujas(padre, xb, s.y, zb);
+    gente(L, W / 2 + 2.0, 4.0, 0, -1, 'parado', { camisa: 0xf4f4f4 }); // alguien con bata
   }
   techoLuces(L, s.alto);
+}
+
+// Letrero pequeño sobre un muro lateral de la sala
+function letreroL(padre, s, lado, v, y, lineas, op, w, h) {
+  const { aMundo, W, U } = s.marco;
+  const u = lado === 'izq' ? 0.13 : W - 0.13;
+  const [x, z] = aMundo(u, v);
+  const n = lado === 'izq' ? U : [-U[0], -U[1]];
+  letrero(padre, lineas, x, s.y + y, z, w, h, Math.atan2(n[0], n[1]), { ancho: 512, alto: 170, borde: null, ...op });
 }
 const liquidos = new Map();
 function matLiquido(c) {
@@ -447,26 +506,28 @@ function cec(padre, s) {
   techoLuces(L, s.alto);
 }
 
+// Cafetín (primer piso, parte izquierda): barra y cocina en el muro oeste, menú, microondas y mesas.
+// El muro del fondo (fachada sur) está abierto a su terraza con toldo, frente a la pileta.
 function cafetin(padre, s) {
   const L = local(padre, s);
-  const { W, D, cajaL, colL, fondo, mundo } = L;
-  // barra de atención al fondo y cocina
-  cajaL(2, W - 2, 0, 1.05, D - 3.6, D - 2.8, M.granate, { colision: true });
-  cajaL(1.9, W - 1.9, 1.05, 1.1, D - 3.65, D - 2.75, M.madera);
-  cajaL(0.5, W - 0.5, 0, 0.9, D - 0.8, D - 0.12, M.metal, { colision: true });
-  cajaL(0.5, W - 0.5, 1.6, 2.4, D - 0.5, D - 0.12, M.blanco);
-  fondo(W / 2, 1.75, 1.6, 2.0, new THREE.MeshLambertMaterial({ map: T.texMenu(), emissive: 0x303030 }), D - 0.52);
-  const [xm, zm] = mundo(W / 2, D - 0.6);
-  etiqueta(padre, 'Menú del día', xm, s.y + 3.0, zm, 2.0);
-  gente(L, W / 2 - 2.5, D - 2.0, 0, -1, 'parado', { camisa: 0xffffff });
-  gente(L, W / 2 + 2.5, D - 2.0, 0, -1, 'parado', { camisa: 0xffffff });
-  // fila de microondas para calentar el táper
-  cajaL(0.12, 0.7, 0, 0.9, 1.0, 5.0, M.blanco, { colision: true });
-  for (let v = 1.3; v < 5; v += 0.9) cajaL(0.15, 0.6, 0.9, 1.22, v, v + 0.6, M.metalOscuro);
-  // mesas de 4 con sillas
+  const { W, D, cajaL, colL, lateral, mundo } = L;
+  // barra y cocina a lo largo del muro derecho (oeste)
+  cajaL(W - 2.3, W - 1.6, 0, 1.05, 0.9, D - 0.6, M.granate, { colision: true });
+  cajaL(W - 2.35, W - 1.55, 1.05, 1.1, 0.85, D - 0.55, M.madera);
+  cajaL(W - 0.6, W - 0.12, 0, 0.9, 0.5, D - 0.4, M.metal, { colision: true });
+  cajaL(W - 0.45, W - 0.12, 1.6, 2.4, 0.5, D - 0.4, M.blanco);
+  lateral('der', 3.0, 1.75, 1.4, 1.75, new THREE.MeshLambertMaterial({ map: T.texMenu(), emissive: 0x303030 }));
+  const [xm, zm] = mundo(W - 0.5, 3.0);
+  etiqueta(padre, 'Menú del día', xm, s.y + 2.85, zm, 2.0);
+  gente(L, W - 1.05, 2.2, -1, 0, 'parado', { camisa: 0xffffff });
+  gente(L, W - 1.05, 5.0, -1, 0, 'parado', { camisa: 0xffffff });
+  // fila de microondas en el muro izquierdo, para calentar el táper
+  cajaL(0.12, 0.7, 0, 0.9, 1.0, 4.6, M.blanco, { colision: true });
+  for (let v = 1.2; v < 4.4; v += 0.85) cajaL(0.15, 0.6, 0.9, 1.22, v, v + 0.6, M.metalOscuro);
+  // mesas de 4
   let n = 0;
-  for (let v = 2.5; v < D - 5; v += 2.8)
-    for (let u = 2.5; u < W - 1.5; u += 3.0) {
+  for (const v of [1.7, 4.3])
+    for (const u of [2.4, W - 3.6]) {
       if (L.pasillo(u - 1.1, u + 1.1)) continue;
       cajaL(u - 0.6, u + 0.6, 0.72, 0.76, v - 0.4, v + 0.4, M.madera);
       cajaL(u - 0.05, u + 0.05, 0, 0.72, v - 0.05, v + 0.05, M.metalOscuro);
@@ -490,8 +551,12 @@ function tienda(padre, s) {
   lateral('der', 4.6, 1.3, 2.2, 2.2, M.productos);
   cajaL(W - 1.0, W - 0.2, 0, 1.9, D - 2.5, D - 1.6, new THREE.MeshLambertMaterial({ color: 0xc0392b, emissive: 0x200808 }), { colision: true }); // congeladora
   gente(L, W / 2 - 0.5, 2.6, 0, -1, 'parado', { camisa: 0xd9a441 });
+  // fotocopiadora: aquí también sacan copias
+  cajaL(0.3, 1.3, 0, 1.0, D - 2.4, D - 1.6, M.blanco, { colision: true });
+  cajaL(0.35, 1.25, 1.0, 1.12, D - 2.35, D - 1.65, M.metalOscuro);
+  cajaL(0.4, 1.2, 1.12, 1.15, D - 2.3, D - 1.7, M.vidrio);
   const [x, z] = mundo(W / 2, -0.14);
-  letrero(padre, ['TIENDA DE WILLY', 'snacks · gaseosas · golosinas'], x, s.y + 2.72, z, 3.6, 0.7, s.marco.rotHaciaPuerta, { ancho: 1024, alto: 214, fondo: '#d9a441', color: '#3a1f0a', borde: '#7a1f2b', tam: 92, subtam: 44 });
+  letrero(padre, ['TIENDA DE WILLY', 'snacks · golosinas · COPIAS'], x, s.y + 2.72, z, 3.6, 0.7, s.marco.rotHaciaPuerta, { ancho: 1024, alto: 214, fondo: '#d9a441', color: '#3a1f0a', borde: '#7a1f2b', tam: 92, subtam: 44 });
   techoLuces(L, s.alto);
 }
 

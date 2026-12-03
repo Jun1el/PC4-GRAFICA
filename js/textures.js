@@ -519,9 +519,9 @@ export function texFachadaFC(semilla = 11) {
   const W = 512, H = 448, PM = 64; // 64 px por metro
   const [c, ctx] = lienzo(W, H);
   const [ce, cte] = lienzo(W, H);
-  ctx.fillStyle = '#bdb7ab';
+  ctx.fillStyle = '#d6d3cb';
   ctx.fillRect(0, 0, W, H);
-  ruido(ctx, W, H, 7000, 0.12, semilla, false);
+  ruido(ctx, W, H, 7000, 0.1, semilla, false);
   ruido(ctx, W, H, 3000, 0.1, semilla + 1, true);
   ctx.strokeStyle = 'rgba(0,0,0,0.08)';
   for (let y = 0; y < H; y += 16) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); } // marcas del encofrado
@@ -547,13 +547,10 @@ export function texFachadaFC(semilla = 11) {
     for (let x = 0; x < W; x += PM) {
       if (r() < 0.65) { cte.fillStyle = r() < 0.5 ? '#ffe2b0' : '#f4f6ff'; cte.fillRect(x + 3, y0, PM - 6, y1 - y0); }
     }
-    // panel rojizo vertical al inicio del módulo
-    ctx.fillStyle = '#b0533a';
-    ctx.fillRect(0, oy + 224 - 3.0 * PM, 1.4 * PM, 2.7 * PM);
+    // panel de ladrillo caravista al inicio del módulo (según fotos)
+    dibujarLadrillos(ctx, 0, oy + 224 - 3.0 * PM, 1.4 * PM, 2.7 * PM, PM, semilla + piso);
     cte.fillStyle = '#000';
     cte.fillRect(0, oy + 224 - 3.0 * PM, 1.4 * PM, 2.7 * PM);
-    ctx.fillStyle = 'rgba(0,0,0,0.15)';
-    for (let k = 1; k < 4; k++) ctx.fillRect(0, oy + 224 - 3.0 * PM + k * 0.675 * PM, 1.4 * PM, 2);
   }
   return { map: aTextura(c), emisivo: aTextura(ce) };
 }
@@ -603,4 +600,136 @@ export function texVallas() {
   ctx.fillRect(0, 0, 128, 8);
   ctx.fillRect(0, 120, 128, 8);
   return aTextura(c);
+}
+
+// Ladrillo caravista rojo. Repetición de 1 m x 1 m (4 ladrillos por hilada, 12 hiladas).
+function dibujarLadrillos(ctx, x0, y0, w, h, pxM, semilla) {
+  const r = rng(semilla);
+  const bw = pxM / 4, bh = pxM / 12;
+  ctx.fillStyle = '#d9cfc2'; // mortero
+  ctx.fillRect(x0, y0, w, h);
+  for (let fila = 0, y = y0; y < y0 + h; fila++, y += bh) {
+    const desf = fila % 2 ? bw / 2 : 0;
+    for (let x = x0 - desf; x < x0 + w; x += bw) {
+      const l = 36 + r() * 10;
+      ctx.fillStyle = `hsl(${6 + r() * 6},${48 + r() * 12}%,${l}%)`;
+      const xa = Math.max(x0, x + 1.5), xb = Math.min(x0 + w, x + bw - 1.5);
+      if (xb > xa) ctx.fillRect(xa, y + 1.5, xb - xa, Math.min(bh - 3, y0 + h - y - 1.5));
+    }
+  }
+}
+export function texLadrillo() {
+  const [c, ctx] = lienzo(256, 256);
+  dibujarLadrillos(ctx, 0, 0, 256, 256, 256, 91);
+  return aTextura(c);
+}
+
+// Fachada del Pabellón R (según fotos): marco de concreto blanco con muros de ladrillo caravista y
+// ventanas altas. Repetición de 8 m x 8 m (2 tramos x 2 pisos de 4 m).
+export function texFachadaLadrillo(semilla = 21) {
+  const PM = 48, W = 8 * PM, H = 8 * PM;
+  const [c, ctx] = lienzo(W, H);
+  const [ce, cte] = lienzo(W, H);
+  cte.fillStyle = '#000';
+  cte.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#eeece6';
+  ctx.fillRect(0, 0, W, H);
+  ruido(ctx, W, H, 4000, 0.06, semilla, false);
+  const r = rng(semilla * 3);
+  for (let piso = 0; piso < 2; piso++)
+    for (let tramo = 0; tramo < 2; tramo++) {
+      const ox = tramo * 4 * PM, oy = piso * 4 * PM; // oy: parte alta del piso en el canvas
+      const yBase = oy + 4 * PM; // nivel del piso
+      // ladrillo entre la columna (0.4 m) y hasta 2.6 m de altura
+      dibujarLadrillos(ctx, ox + 0.4 * PM, yBase - 2.6 * PM, 3.6 * PM, 2.6 * PM, PM, semilla + piso * 2 + tramo);
+      // ventana alta con rejas entre 2.6 y 3.3 m
+      if (r() < 0.75) {
+        const vx = ox + 0.9 * PM, vw = 2.6 * PM, vy = yBase - 3.3 * PM, vh = 0.7 * PM;
+        ctx.fillStyle = '#39424a';
+        ctx.fillRect(vx, vy, vw, vh);
+        ctx.fillStyle = '#d8d8d4';
+        for (let x = vx; x <= vx + vw; x += vw / 6) ctx.fillRect(x - 1.5, vy, 3, vh);
+        if (r() < 0.7) { cte.fillStyle = '#ffe6b8'; cte.fillRect(vx + 2, vy + 2, vw - 4, vh - 4); }
+      } else {
+        dibujarLadrillos(ctx, ox + 0.4 * PM, yBase - 3.3 * PM, 3.6 * PM, 0.7 * PM, PM, semilla + 9);
+      }
+      // viga blanca (3.3–4 m) y sombra bajo ella
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      ctx.fillRect(ox, yBase - 3.3 * PM, 4 * PM, 3);
+    }
+  return { map: aTextura(c), emisivo: aTextura(ce) };
+}
+
+// Persianas enrollables blancas (laboratorios). Repetición de 1.2 m de ancho x 2 m de alto.
+export function texPersianas() {
+  const [c, ctx] = lienzo(96, 160);
+  ctx.fillStyle = '#e6e8ea';
+  ctx.fillRect(0, 0, 96, 160);
+  ruido(ctx, 96, 160, 300, 0.05, 81, false);
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  ctx.fillRect(0, 0, 3, 160);
+  ctx.fillRect(0, 0, 96, 6);
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.fillRect(92, 0, 4, 160); // rendija de luz
+  return aTextura(c);
+}
+
+// Gabinetes blancos de mesón de laboratorio: repetición de 1 m de ancho x 3.5 m de alto
+// (solo los 0.85 m inferiores tienen puertas y cajones).
+export function texGabinete() {
+  const PM = 64, H = 3.5 * PM;
+  const [c, ctx] = lienzo(PM, H);
+  ctx.fillStyle = '#f1f2f0';
+  ctx.fillRect(0, 0, PM, H);
+  const y0 = H - 0.85 * PM;
+  ctx.fillStyle = '#3a3a3a';
+  ctx.fillRect(0, H - 0.08 * PM, PM, 0.08 * PM); // zócalo
+  ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(2, y0 + 2, PM / 2 - 3, 0.75 * PM);
+  ctx.strokeRect(PM / 2 + 1, y0 + 2, PM / 2 - 3, 0.75 * PM);
+  ctx.fillStyle = '#8f9499';
+  ctx.fillRect(PM / 2 - 8, y0 + 10, 3, 14);
+  ctx.fillRect(PM / 2 + 5, y0 + 10, 3, 14);
+  return aTextura(c);
+}
+
+// Portón metálico enrollable gris (volumen bajo del patio)
+export function texPorton() {
+  const [c, ctx] = lienzo(256, 192);
+  ctx.fillStyle = '#7d8a90';
+  ctx.fillRect(0, 0, 256, 192);
+  for (let y = 0; y < 192; y += 8) {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(0, y, 256, 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(0, y + 2, 256, 1);
+  }
+  ctx.fillStyle = '#5d686d';
+  ctx.fillRect(0, 0, 6, 192); ctx.fillRect(250, 0, 6, 192);
+  ctx.fillRect(120, 178, 16, 6);
+  return aTextura(c, { repetir: false });
+}
+
+// Adoquines circulares (patio)
+export function texAdoquin() {
+  const [c, ctx] = lienzo(256, 256);
+  ctx.fillStyle = '#8f8b84';
+  ctx.fillRect(0, 0, 256, 256);
+  const r = rng(303);
+  for (let y = 16; y < 256; y += 30)
+    for (let x = (y / 30) % 2 ? 16 : 31; x < 256; x += 30) {
+      const g = 165 + r() * 35;
+      ctx.fillStyle = `rgb(${g},${g - 4},${g - 10})`;
+      ctx.beginPath(); ctx.ellipse(x, y, 12 + r() * 2, 11 + r() * 2, r() * 3, 0, Math.PI * 2); ctx.fill();
+    }
+  return aTextura(c);
+}
+
+// Toldo a rayas rojas y blancas (terraza del cafetín)
+export function texToldo() {
+  const [c, ctx] = lienzo(256, 64);
+  for (let i = 0; i < 16; i++) {
+    ctx.fillStyle = i % 2 ? '#f3efe8' : '#a3172b';
+    ctx.fillRect(i * 16, 0, 16, 64);
+  }
+  return aTextura(c, { repetir: false });
 }
