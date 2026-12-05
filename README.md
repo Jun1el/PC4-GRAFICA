@@ -149,6 +149,9 @@ PC4/
 ## Créditos
 
 - [Three.js](https://threejs.org) r187, licencia MIT (incluido en `vendor/three`).
-- Texturas, modelos y shaders hechos para este proyecto; no se usan imágenes externas.
+- Texturas, modelos y shaders hechos para este proyecto; no se usan imágenes externas(Si usamos imagenes que pusimos en el drive como referencia pero el desarrollo es netamente a codigo).
 
-**Integrantes:** _(completar)_
+**Integrantes:**
+- La Torre Vasquez Andres
+- Montalvo Jose Manuel
+- Inga Andrew 
